@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="hi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraminFinance</title>
+<style>
+ body{font-family:system-ui,sans-serif;background:#faf5e9;color:#16324f;margin:0;padding:12px;max-width:520px;margin:auto}
+ h1{color:#0e5c57;margin:4px 0}.card{background:#fff;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0002}
+ button{background:#0e5c57;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:16px;margin:4px 4px 4px 0}
+ button.alt{background:#b85c1e}input,textarea{width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin:4px 0;border:1px solid #ccc;border-radius:8px}
+ .pill{display:inline-block;padding:3px 10px;border-radius:20px;color:#fff;font-size:13px}.on{background:#2e9e5b}.off{background:#c0392b}
+ .high{color:#c0392b}.medium{color:#d68910}.low{color:#2e9e5b}small{color:#667}
+</style></head><body>
+<h1>GraminFinance</h1>
+<span id="net" class="pill on">Online</span>
+<select id="lang"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option></select>
+<a href="/coop.html" style="float:right">Co-op dashboard</a>
+
+<div class="card"><h3>1. Scam check / स्कैम जाँच</h3>
+ <textarea id="msg" rows="4" placeholder="Paste or speak the message / मैसेज यहाँ डालें"></textarea>
+ <button onclick="listen('msg')">🎤 Speak</button><button class="alt" onclick="checkScam()">Check</button>
+ <div id="fraudOut"></div></div>
+
+<div class="card"><h3>2. Pay offline / ऑफलाइन भुगतान</h3>
+ <input id="payee" placeholder="Pay to / किसे (e.g. Mandi trader)"><input id="amt" type="number" placeholder="Amount ₹">
+ <button onclick="pay()">Pay</button><button class="alt" onclick="sync()">Sync now</button>
+ <div id="queue"></div></div>
+
+<div class="card"><h3>3. Loan by voice / आवाज़ से लोन</h3>
+ <input id="loanAmt" type="number" placeholder="Amount ₹500–10,000"><input id="purpose" placeholder="Purpose / किसलिए (seeds, fertiliser...)">
+ <button onclick="listen('purpose')">🎤 Speak purpose</button><button class="alt" onclick="applyLoan()">Apply</button>
+ <div id="loanOut"></div></div>
+
+<script>
+const $ = id => document.getElementById(id), lang = () => $("lang").value;
+const get = k => JSON.parse(localStorage.getItem(k) || "[]");
+const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const post = (u, b) => fetch(u, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b)}).then(r => r.json());
+
+function speak(t){ const u = new SpeechSynthesisUtterance(t); u.lang = lang(); speechSynthesis.cancel(); speechSynthesis.speak(u); }
+function listen(target){
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!R) return alert("Use Chrome for voice input");
+  const r = new R(); r.lang = lang(); r.onresult = e => $(target).value = e.results[0][0].transcript; r.start();
+}
+
+async function checkScam(){
+  const res = await post("/api/fraud/check", {text: $("msg").value}), hi = lang()==="hi-IN";
+  $("fraudOut").innerHTML = `<h2 class="${res.risk}">${res.risk.toUpperCase()} (${res.score}/100)</h2><ul>${(hi?res.reasons_hi:res.reasons_en).map(x=>`<li>${x}</li>`).join("")}</ul><b>${hi?res.advice_hi:res.advice_en}</b>`;
+  speak(hi?res.advice_hi:res.advice_en);
+}
+
+function renderQueue(){
+  const q = get("queue");
+  $("queue").innerHTML = q.length ? q.map(t=>`<div>⏳ ₹${t.amount} → ${t.payee} <small>(waiting for network)</small></div>`).join("") : "<small>No pending payments</small>";
+  $("net").className = "pill " + (navigator.onLine ? "on" : "off"); $("net").textContent = navigator.onLine ? "Online" : "Offline";
+}
+function pay(){
+  if(!$("amt").value) return;
+  const q = get("queue"); q.push({client_id: crypto.randomUUID(), payee: $("payee").value || "Payee", amount: +$("amt").value, created_at: Math.floor(Date.now()/1000)});
+  set("queue", q); $("amt").value = ""; renderQueue(); if(navigator.onLine) sync();
+}
+async function sync(){
+  const q = get("queue"); if(!q.length || !navigator.onLine) return;
+  try{ const res = await post("/api/payments/sync", {transactions:q});
+    set("queue", []); renderQueue();
+    $("queue").innerHTML += res.results.map(r=>`<div>✅ Settled ref ${r.ref}</div>`).join("");
+    speak(lang()==="hi-IN" ? "आपका भुगतान हो गया" : "Your payment is complete");
+  }catch(e){ /* stay queued */ }
+}
+async function applyLoan(){
+  const res = await post("/api/loans/apply", {amount:+$("loanAmt").value, purpose:$("purpose").value});
+  if(res.detail){ $("loanOut").textContent = res.detail; return; }
+  const txt = lang()==="hi-IN" ? `₹${res.amount} का लोन, ${res.months} महीने, ब्याज ${res.rate_pa} प्रतिशत सालाना, किस्त ₹${res.emi}। सहकारी बैंक की मंज़ूरी का इंतज़ार है।`
+    : `Loan of ₹${res.amount} for ${res.months} months at ${res.rate_pa}% a year, EMI ₹${res.emi}. Waiting for cooperative approval.`;
+  $("loanOut").innerHTML = `<b>${txt}</b><br><small>ID ${res.id}</small>`; speak(txt);
+}
+addEventListener("online", () => { renderQueue(); sync(); }); addEventListener("offline", renderQueue);
+renderQueue(); if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+</script></body></html>

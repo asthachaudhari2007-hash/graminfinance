@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cooperative Dashboard</title>
+<style>body{font-family:system-ui;background:#faf5e9;color:#16324f;max-width:760px;margin:auto;padding:12px}
+table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+button{background:#0e5c57;color:#fff;border:0;border-radius:8px;padding:6px 12px}code{font-size:12px}</style></head><body>
+<h2>Cooperative bank dashboard</h2><a href="/">← Farmer app</a>
+<table><thead><tr><th>ID</th><th>Name</th><th>Amount</th><th>EMI</th><th>Status</th><th>Ledger hash</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="chain"></p>
+<script>
+async function load(){
+  const l = await (await fetch("/api/loans")).json();
+  document.getElementById("rows").innerHTML = l.map(x=>`<tr><td>${x.id}</td><td>${x.name}</td><td>₹${x.amount}</td><td>₹${x.emi}</td><td>${x.status}</td>
+   <td>${x.tx_hash ? `<code>${x.tx_hash}</code>` : `<button onclick="ap('${x.id}')">Approve</button>`}</td></tr>`).join("");
+  const c = await (await fetch("/api/ledger")).json();
+  document.getElementById("chain").textContent = `Ledger blocks: ${c.blocks.length} · integrity: ${c.valid ? "VALID ✅" : "TAMPERED ❌"}`;
+}
+async function ap(id){ await fetch(`/api/loans/${id}/approve`,{method:"POST"}); load(); }
+load(); setInterval(load, 3000);
+</script></body></html>
