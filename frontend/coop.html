@@ -1,18 +1,39 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cooperative Dashboard</title>
-<style>body{font-family:system-ui;background:#faf5e9;color:#16324f;max-width:760px;margin:auto;padding:12px}
-table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
-button{background:#0e5c57;color:#fff;border:0;border-radius:8px;padding:6px 12px}code{font-size:12px}</style></head><body>
-<h2>Cooperative bank dashboard</h2><a href="/">← Farmer app</a>
-<table><thead><tr><th>ID</th><th>Name</th><th>Amount</th><th>EMI</th><th>Status</th><th>Ledger hash</th></tr></thead><tbody id="rows"></tbody></table>
-<p id="chain"></p>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cooperative dashboard · GraminFinance</title>
+<style>
+:root{--field:#0b3d2e;--leaf:#1c6b4f;--saffron:#f5a623;--paper:#f1f5ee;--ink:#12261d;--mute:#5d7066;--ok:#1fa45b;--red:#d7263d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+header{background:var(--field);color:#fff;padding:20px 24px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:22px}header b span{color:var(--saffron)}header a{color:#fff;opacity:.85}
+main{max-width:900px;margin:auto;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#fff;border:2px solid var(--field);border-radius:16px;padding:14px 16px;box-shadow:0 4px 0 var(--field)}.stat b{display:block;font-size:30px}.stat small{color:var(--mute)}
+.chain{margin:16px 0;padding:12px 16px;border-radius:14px;font-weight:700;color:#fff;background:var(--ok)}.chain.bad{background:var(--red)}
+.loan{background:#fff;border-radius:16px;padding:14px 16px;margin-top:10px;display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:12px;align-items:center;border-left:8px solid var(--saffron)}
+.loan.approved{border-left-color:var(--ok)}.loan small{color:var(--mute);display:block}code{font-size:12px;word-break:break-all;color:var(--leaf)}
+button{background:var(--field);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:16px;cursor:pointer}button:focus-visible{outline:3px solid var(--saffron)}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+@media(max-width:640px){.loan{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr}}
+</style></head><body>
+<header><b>Gramin<span>Finance</span> · Cooperative</b><a href="/">← Farmer app</a></header>
+<main>
+ <div class="stats"><div class="stat"><b id="sTotal">0</b><small>Applications</small></div><div class="stat"><b id="sPend">0</b><small>Waiting for you</small></div><div class="stat"><b id="sAmt">₹0</b><small>Approved so far</small></div></div>
+ <div id="chain" class="chain">Checking ledger…</div>
+ <div id="rows"></div>
+</main>
 <script>
 async function load(){
   const l = await (await fetch("/api/loans")).json();
-  document.getElementById("rows").innerHTML = l.map(x=>`<tr><td>${x.id}</td><td>${x.name}</td><td>₹${x.amount}</td><td>₹${x.emi}</td><td>${x.status}</td>
-   <td>${x.tx_hash ? `<code>${x.tx_hash}</code>` : `<button onclick="ap('${x.id}')">Approve</button>`}</td></tr>`).join("");
+  sTotal.textContent = l.length; sPend.textContent = l.filter(x=>x.status!=="approved").length;
+  sAmt.textContent = "₹" + l.filter(x=>x.status==="approved").reduce((a,x)=>a+x.amount,0);
+  rows.innerHTML = l.length ? l.slice().reverse().map(x=>`<div class="loan ${x.status}">
+    <div><b>${x.name}</b> · ₹${x.amount}<small>${x.purpose || "No purpose given"} · ID ${x.id}</small></div>
+    <div>₹${x.emi}<small>EMI × ${x.months} months</small></div><div>${x.rate_pa}%<small>per year</small></div>
+    <div>${x.tx_hash ? `<small>Recorded on ledger</small><code>${x.tx_hash}</code>` : `<button onclick="ap('${x.id}')">Approve loan</button>`}</div></div>`).join("")
+    : `<div class="empty">No applications yet. Apply for a loan in the farmer app and it will appear here.</div>`;
   const c = await (await fetch("/api/ledger")).json();
-  document.getElementById("chain").textContent = `Ledger blocks: ${c.blocks.length} · integrity: ${c.valid ? "VALID ✅" : "TAMPERED ❌"}`;
+  chain.className = "chain" + (c.valid ? "" : " bad");
+  chain.textContent = c.valid ? `Ledger intact · ${c.blocks.length} blocks recorded, none altered` : "Ledger has been tampered with";
 }
 async function ap(id){ await fetch(`/api/loans/${id}/approve`,{method:"POST"}); load(); }
 load(); setInterval(load, 3000);
