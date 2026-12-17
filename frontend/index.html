@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e"><title>GraminFinance</title>
 <style>
@@ -42,92 +42,184 @@ button.go{background:var(--saffron);color:var(--ink)}button.mic{background:var(-
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--field);padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:6px;z-index:5}
 nav button{flex:1;background:transparent;color:#ffffffaa;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;min-height:0;font-size:14px}
 nav button span{font-size:26px}nav button.on{background:#ffffff1c;color:#fff}
+.q.bad{background:#fdecee;border:2px solid var(--red)}.q button.x{min-height:0;padding:4px 10px;font-size:14px;margin-left:6px;background:var(--red)}
+#badge{display:none;background:var(--saffron);color:var(--ink);border-radius:99px;padding:0 8px;font-size:13px;margin-left:4px;vertical-align:middle}
 a.coop{display:block;text-align:center;margin:16px 0;color:var(--leaf);font-weight:600}
+
+.pill{cursor:default}.offbtn{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:99px;padding:5px 12px;font-size:14px;min-height:0;margin-left:6px}
+.offbtn.on{background:var(--red);border-color:var(--red)}.top .ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 </style></head><body>
 <header>
  <div class="top"><div class="brand">Gramin<span>Finance</span></div>
-  <div><span id="net" class="pill"><i></i><em id="netTxt">Online</em></span>
-  <select id="lang" aria-label="Language"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option></select></div></div>
- <p class="tag">भुगतान करें · उधार लें · सुरक्षित रहें</p>
+  <div class="ctl"><span id="net" class="pill"><i></i><em id="netTxt">Online</em></span>
+  <button id="offBtn" class="offbtn" onclick="toggleOffline()" data-i="sim"></button>
+  <select id="lang" aria-label="Language" onchange="setLang()"><option value="en-IN">English</option><option value="hi-IN">हिंदी</option></select></div></div>
+ <p class="tag" data-i="tag"></p>
 </header>
 <main>
  <section id="t-scam" class="tab on"><div class="panel">
-  <h2>🛡️ स्कैम जाँच <small style="font-weight:400">Scam check</small></h2><p class="sub">मैसेज बोलें या चिपकाएँ · Speak or paste a message</p>
-  <textarea id="msg" rows="4" placeholder="यहाँ मैसेज डालें…"></textarea>
-  <div class="row"><button class="mic" onclick="listen('msg')">🎤 बोलें</button><button class="go" onclick="checkScam()">जाँचें</button></div>
+  <h2 data-i="scam_t"></h2><p class="sub" data-i="scam_s"></p>
+  <textarea id="msg" rows="4" data-ph="scam_ph"></textarea>
+  <div class="row"><button class="mic" onclick="listen('msg')" data-i="speak"></button><button class="go" onclick="checkScam()" data-i="check"></button></div>
   <div id="fraudOut"></div></div></section>
 
  <section id="t-pay" class="tab"><div class="panel">
-  <h2>💸 भुगतान <small style="font-weight:400">Pay</small></h2><p class="sub">इंटरनेट नहीं है? कोई बात नहीं, बाद में अपने-आप हो जाएगा</p>
-  <input id="payee" placeholder="किसे दें? (जैसे मंडी व्यापारी)"><input id="amt" type="number" inputmode="numeric" placeholder="रकम ₹">
-  <div class="row"><button class="go" onclick="pay()">भुगतान करें</button><button onclick="sync()">अभी भेजें</button></div>
+  <h2 data-i="pay_t"></h2><p class="sub" data-i="pay_s"></p>
+  <input id="payee" data-ph="payee_ph"><input id="amt" type="number" inputmode="numeric" data-ph="amt_ph">
+  <div class="row"><button class="go" onclick="pay()" data-i="pay_btn"></button><button onclick="sync()" data-i="send_now"></button></div>
   <div id="queue"></div></div></section>
 
  <section id="t-loan" class="tab"><div class="panel">
-  <h2>🌾 लोन <small style="font-weight:400">Loan</small></h2><p class="sub">₹500 से ₹10,000 · सहकारी बैंक से</p>
-  <input id="loanAmt" type="number" inputmode="numeric" placeholder="कितनी रकम चाहिए? ₹">
-  <input id="purpose" placeholder="किसलिए? (बीज, खाद…)">
-  <div class="row"><button class="mic" onclick="listen('purpose')">🎤 बोलें</button><button class="go" onclick="applyLoan()">लोन माँगें</button></div>
+  <h2 data-i="loan_t"></h2><p class="sub" data-i="loan_s"></p>
+  <input id="loanAmt" type="number" inputmode="numeric" data-ph="loanamt_ph"><input id="purpose" data-ph="purpose_ph">
+  <div class="row"><button class="mic" onclick="listen('purpose')" data-i="speak"></button><button class="go" onclick="applyLoan()" data-i="loan_btn"></button></div>
   <div id="loanOut"></div></div></section>
- <a class="coop" href="/coop.html">सहकारी बैंक डैशबोर्ड · Co-op dashboard</a>
+ <a class="coop" href="/coop.html" data-i="coop"></a>
 </main>
-<nav><button class="on" data-t="scam" onclick="show('scam')"><span>🛡️</span>स्कैम</button>
-<button data-t="pay" onclick="show('pay')"><span>💸</span>भुगतान</button>
-<button data-t="loan" onclick="show('loan')"><span>🌾</span>लोन</button></nav>
+<nav><button class="on" data-t="scam" onclick="show('scam')"><span>🛡️</span><em data-i="nav_scam"></em></button>
+<button data-t="pay" onclick="show('pay')"><span>💸</span><em data-i="nav_pay"></em><b id="badge"></b></button>
+<button data-t="loan" onclick="show('loan')"><span>🌾</span><em data-i="nav_loan"></em></button></nav>
 
 <script>
-const $ = id => document.getElementById(id), lang = () => $("lang").value, hi = () => lang()==="hi-IN";
-const get = k => JSON.parse(localStorage.getItem(k) || "[]"), set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const S = {
+ "en-IN": {tag:"Pay · Borrow · Stay safe", sim:"Test offline", sim_on:"Offline test ON", online:"Online", offline:"Offline", offline_test:"Offline (test)",
+  scam_t:"🛡️ Scam check", scam_s:"Speak or paste a message", scam_ph:"Paste the message here…", speak:"🎤 Speak", check:"Check",
+  pay_t:"💸 Pay", pay_s:"No internet? No problem. It will go through later by itself.", payee_ph:"Pay to? (e.g. mandi trader)", amt_ph:"Amount ₹", pay_btn:"Pay now", send_now:"Send now",
+  loan_t:"🌾 Loan", loan_s:"₹500 to ₹10,000 · from your cooperative bank", loanamt_ph:"How much do you need? ₹", purpose_ph:"What for? (seeds, fertiliser…)", loan_btn:"Ask for loan",
+  coop:"Cooperative bank dashboard", nav_scam:"Scam", nav_pay:"Pay", nav_loan:"Loan",
+  v_high:"🚨 SCAM", v_medium:"⚠️ BE CAREFUL", v_low:"✅ LOOKS OK",
+  q_queued:"⏳ Waiting for network", q_syncing:"🔄 Sending", q_settled:"✅ Settled · ref", q_remove:"Remove", none:"No payments yet",
+  l_amount:"Amount", l_emi:"Monthly EMI", l_rate:"Interest/yr", l_wait:"⏳ Waiting for cooperative approval · ID",
+  say_paid:"Your payment is complete", say_loan:(r)=>`Loan of ₹${r.amount} for ${r.months} months at ${r.rate_pa}% a year, EMI ₹${r.emi}. Waiting for cooperative approval.`,
+  need_net:"This needs internet. Your payments still work offline.", no_voice:"Open in Chrome for voice input", srv:"Server not reachable, try again"},
+ "hi-IN": {tag:"भुगतान करें · उधार लें · सुरक्षित रहें", sim:"ऑफलाइन जाँच", sim_on:"ऑफलाइन जाँच चालू", online:"ऑनलाइन", offline:"ऑफलाइन", offline_test:"ऑफलाइन (जाँच)",
+  scam_t:"🛡️ स्कैम जाँच", scam_s:"मैसेज बोलें या चिपकाएँ", scam_ph:"यहाँ मैसेज डालें…", speak:"🎤 बोलें", check:"जाँचें",
+  pay_t:"💸 भुगतान", pay_s:"इंटरनेट नहीं है? कोई बात नहीं, बाद में अपने-आप हो जाएगा", payee_ph:"किसे दें? (जैसे मंडी व्यापारी)", amt_ph:"रकम ₹", pay_btn:"भुगतान करें", send_now:"अभी भेजें",
+  loan_t:"🌾 लोन", loan_s:"₹500 से ₹10,000 · सहकारी बैंक से", loanamt_ph:"कितनी रकम चाहिए? ₹", purpose_ph:"किसलिए? (बीज, खाद…)", loan_btn:"लोन माँगें",
+  coop:"सहकारी बैंक डैशबोर्ड", nav_scam:"स्कैम", nav_pay:"भुगतान", nav_loan:"लोन",
+  v_high:"🚨 धोखा!", v_medium:"⚠️ सावधान", v_low:"✅ ठीक लग रहा है",
+  q_queued:"⏳ नेटवर्क का इंतज़ार", q_syncing:"🔄 भेज रहे हैं", q_settled:"✅ हो गया · ref", q_remove:"हटाएँ", none:"कोई भुगतान नहीं",
+  l_amount:"रकम", l_emi:"किस्त/माह", l_rate:"ब्याज/साल", l_wait:"⏳ मंज़ूरी का इंतज़ार · ID",
+  say_paid:"आपका भुगतान हो गया", say_loan:(r)=>`₹${r.amount} का लोन, ${r.months} महीने, ब्याज ${r.rate_pa} प्रतिशत सालाना, किस्त ₹${r.emi}। सहकारी बैंक की मंज़ूरी का इंतज़ार है।`,
+  need_net:"इसके लिए इंटरनेट चाहिए। भुगतान ऑफलाइन भी चलता है।", no_voice:"आवाज़ के लिए Chrome में खोलें", srv:"सर्वर नहीं मिला, फिर कोशिश करें"}
+};
+const $ = id => document.getElementById(id), lang = () => $("lang").value, hi = () => lang()==="hi-IN", T = k => S[lang()][k];
 const post = (u, b) => fetch(u, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b)}).then(r => r.json());
-let done = [];
+let lastVerdict = null, lastLoan = null;
 
+function applyLang(){
+  document.documentElement.lang = hi() ? "hi" : "en";
+  document.querySelectorAll("[data-i]").forEach(e => { if(e.id !== "offBtn") e.textContent = T(e.dataset.i); });
+  document.querySelectorAll("[data-ph]").forEach(e => e.placeholder = T(e.dataset.ph));
+  renderNet(); renderQueue(); if(lastVerdict) showVerdict(lastVerdict, false); if(lastLoan) showLoan(lastLoan, false);
+}
+function setLang(){ localStorage.setItem("gfLang", lang()); applyLang(); }
 function show(t){ document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.id==="t-"+t));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t===t)); }
 function speak(t){ const u = new SpeechSynthesisUtterance(t); u.lang = lang(); speechSynthesis.cancel(); speechSynthesis.speak(u); }
 function listen(target){
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!R) return alert("Chrome में खोलें · Open in Chrome for voice");
+  if(!R) return alert(T("no_voice"));
   const r = new R(); r.lang = lang(); r.onresult = e => $(target).value = e.results[0][0].transcript; r.start();
 }
 
-async function checkScam(){
-  const res = await post("/api/fraud/check", {text: $("msg").value});
-  const head = {high:["🚨","धोखा! / SCAM"], medium:["⚠️","सावधान / CAREFUL"], low:["✅","ठीक लग रहा है / LOOKS OK"]}[res.risk];
-  const adv = hi() ? res.advice_hi : res.advice_en;
-  $("fraudOut").innerHTML = `<div class="verdict ${res.risk}"><div class="big">${head[0]} ${head[1]}</div>
+/* ---------- connectivity: browser status + server probe + manual demo switch ---------- */
+let manualOff = localStorage.getItem("gfOff") === "1", reach = true;
+const isOnline = () => !manualOff && navigator.onLine && reach;
+function renderNet(){
+  $("net").className = "pill" + (isOnline() ? "" : " off");
+  $("netTxt").textContent = manualOff ? T("offline_test") : isOnline() ? T("online") : T("offline");
+  $("offBtn").className = "offbtn" + (manualOff ? " on" : ""); $("offBtn").textContent = manualOff ? T("sim_on") : T("sim");
+}
+function toggleOffline(){ manualOff = !manualOff; localStorage.setItem("gfOff", manualOff ? "1" : "0"); renderNet(); renderQueue(); if(isOnline()) sync(); }
+async function probe(){
+  try{ await fetch("/sw.js", {method:"HEAD", cache:"no-store"}); reach = true; }catch(e){ reach = false; }
+  renderNet(); if(isOnline()) sync();
+}
+const guardedPost = async (u, b) => { if(!isOnline()) throw new Error("offline"); try{ return await post(u, b); }catch(e){ reach = false; renderNet(); throw e; } };
+
+/* ---------- scam check ---------- */
+function showVerdict(res, say){
+  lastVerdict = res; const adv = hi() ? res.advice_hi : res.advice_en;
+  $("fraudOut").innerHTML = `<div class="verdict ${res.risk}"><div class="big">${T("v_"+res.risk)}</div>
    <div class="bar"><b style="width:${res.score}%"></b></div>
-   <div class="why">${(hi()?res.reasons_hi:res.reasons_en).map(x=>`<span>${x}</span>`).join("")}</div>
-   <div class="advice">${adv}</div></div>`;
-  speak(adv);
+   <div class="why">${(hi()?res.reasons_hi:res.reasons_en).map(x=>`<span>${x}</span>`).join("")}</div><div class="advice">${adv}</div></div>`;
+  if(say) speak(adv);
+}
+async function checkScam(){
+  try{ showVerdict(await guardedPost("/api/fraud/check", {text: $("msg").value}), true); }
+  catch(e){ $("fraudOut").innerHTML = `<div class="stamp">${T("need_net")}</div>`; lastVerdict = null; }
 }
 
-function renderQueue(){
-  const q = get("queue");
-  $("queue").innerHTML = q.map(t=>`<div class="q"><div><b>₹${t.amount}</b> → ${t.payee}<small>⏳ नेटवर्क का इंतज़ार · waiting for network</small></div></div>`).join("")
-   + done.map(r=>`<div class="q done"><div><b>₹${r.amount}</b> → ${r.payee}<small>✅ हो गया · settled · ref ${r.ref}</small></div></div>`).join("")
-   || "<p class='sub' style='margin-top:12px'>कोई भुगतान बाकी नहीं</p>";
-  $("net").className = "pill" + (navigator.onLine ? "" : " off"); $("netTxt").textContent = navigator.onLine ? "Online" : "Offline";
+/* ---------- offline payment queue (IndexedDB) ---------- */
+const DB = new Promise((res, rej) => { const r = indexedDB.open("gf", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("payments", {keyPath:"client_id"});
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const tx = async (mode, fn) => { const db = await DB; return new Promise((res, rej) => {
+  const t = db.transaction("payments", mode), out = fn(t.objectStore("payments"));
+  t.oncomplete = () => res(out.result); t.onerror = () => rej(t.error); }); };
+const dbAll = () => tx("readonly", s => s.getAll()), dbPut = p => tx("readwrite", s => s.put(p)), dbDel = id => tx("readwrite", s => s.delete(id));
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let syncing = false, retryMs = 2000, retryTimer = null;
+
+async function renderQueue(){
+  const all = (await dbAll()).sort((a, b) => b.created_at - a.created_at);
+  $("queue").innerHTML = all.slice(0, 20).map(p => {
+    const cls = p.status === "settled" ? " done" : p.status === "failed" ? " bad" : "";
+    const sub = p.status === "settled" ? `${T("q_settled")} ${esc(p.ref)}`
+      : p.status === "failed" ? `❌ ${esc(p.error)} <button class="x" onclick="removePay('${p.client_id}')">${T("q_remove")}</button>`
+      : p.status === "syncing" ? T("q_syncing") : T("q_queued") + (p.attempts ? ` · ${p.attempts}` : "");
+    return `<div class="q${cls}"><div><b>₹${p.amount}</b> → ${esc(p.payee)}<small>${sub}</small></div></div>`;
+  }).join("") || `<p class='sub' style='margin-top:12px'>${T("none")}</p>`;
+  const n = all.filter(p => p.status === "queued" || p.status === "syncing").length;
+  $("badge").textContent = n; $("badge").style.display = n ? "inline-block" : "none";
 }
-function pay(){
-  if(!$("amt").value) return;
-  const q = get("queue"); q.push({client_id: crypto.randomUUID(), payee: $("payee").value || "Payee", amount: +$("amt").value, created_at: Math.floor(Date.now()/1000)});
-  set("queue", q); $("amt").value = ""; renderQueue(); if(navigator.onLine) sync();
+async function removePay(id){ await dbDel(id); renderQueue(); }
+async function pay(){
+  const a = +$("amt").value; if(!a || a <= 0) return;
+  await dbPut({client_id: uid(), payee: $("payee").value || "Payee", amount: a, created_at: Math.floor(Date.now()/1000), status: "queued", attempts: 0});
+  $("amt").value = ""; await renderQueue(); sync();
 }
 async function sync(){
-  const q = get("queue"); if(!q.length || !navigator.onLine) return;
-  try{ const res = await post("/api/payments/sync", {transactions:q});
-    res.results.forEach(r => { const t = q.find(x => x.client_id===r.client_id); done.unshift({...t, ref:r.ref}); });
-    set("queue", []); renderQueue(); speak(hi() ? "आपका भुगतान हो गया" : "Your payment is complete");
-  }catch(e){ /* stay queued */ }
+  if(syncing || !isOnline()) return;
+  const q = (await dbAll()).filter(p => p.status === "queued" || p.status === "syncing");
+  if(!q.length) return;
+  syncing = true; clearTimeout(retryTimer);
+  for(const p of q){ p.status = "syncing"; p.attempts++; await dbPut(p); }
+  await renderQueue();
+  try{
+    const res = await post("/api/payments/sync", {transactions: q.map(({client_id, payee, amount, created_at}) => ({client_id, payee, amount, created_at}))});
+    if(!res.results) throw new Error("bad response");
+    let ok = 0;
+    for(const r of res.results){ const p = q.find(x => x.client_id === r.client_id); if(!p) continue;
+      if(r.status === "settled"){ p.status = "settled"; p.ref = r.ref; ok++; } else { p.status = "failed"; p.error = r.reason || "Rejected"; }
+      await dbPut(p); }
+    retryMs = 2000; if(ok) speak(T("say_paid"));
+  }catch(e){
+    reach = false; renderNet();
+    for(const p of q){ if(p.attempts >= 6){ p.status = "failed"; p.error = T("srv"); } else p.status = "queued"; await dbPut(p); }
+    retryTimer = setTimeout(sync, retryMs); retryMs = Math.min(retryMs * 2, 30000);
+  }
+  syncing = false; await renderQueue();
+}
+
+/* ---------- loan ---------- */
+function showLoan(res, say){
+  lastLoan = res;
+  $("loanOut").innerHTML = `<div class="terms"><div><b>₹${res.amount}</b><small>${T("l_amount")}</small></div><div><b>₹${res.emi}</b><small>${T("l_emi")}</small></div><div><b>${res.rate_pa}%</b><small>${T("l_rate")}</small></div></div>
+   <div class="stamp">${T("l_wait")} ${res.id}</div>`;
+  if(say) speak(T("say_loan")(res));
 }
 async function applyLoan(){
-  const res = await post("/api/loans/apply", {amount:+$("loanAmt").value, purpose:$("purpose").value});
-  if(res.detail){ $("loanOut").innerHTML = `<div class="stamp">${res.detail}</div>`; return; }
-  const txt = hi() ? `₹${res.amount} का लोन, ${res.months} महीने, ब्याज ${res.rate_pa} प्रतिशत सालाना, किस्त ₹${res.emi}। सहकारी बैंक की मंज़ूरी का इंतज़ार है।`
-    : `Loan of ₹${res.amount} for ${res.months} months at ${res.rate_pa}% a year, EMI ₹${res.emi}. Waiting for cooperative approval.`;
-  $("loanOut").innerHTML = `<div class="terms"><div><b>₹${res.amount}</b><small>रकम</small></div><div><b>₹${res.emi}</b><small>किस्त/माह</small></div><div><b>${res.rate_pa}%</b><small>ब्याज/साल</small></div></div>
-   <div class="stamp">⏳ मंज़ूरी का इंतज़ार · ID ${res.id}</div>`; speak(txt);
+  try{ const res = await guardedPost("/api/loans/apply", {amount:+$("loanAmt").value, purpose:$("purpose").value});
+    if(res.detail){ $("loanOut").innerHTML = `<div class="stamp">${esc(typeof res.detail==="string" ? res.detail : "Check the amount")}</div>`; lastLoan = null; return; }
+    showLoan(res, true);
+  }catch(e){ $("loanOut").innerHTML = `<div class="stamp">${T("need_net")}</div>`; lastLoan = null; }
 }
-addEventListener("online", () => { renderQueue(); sync(); }); addEventListener("offline", renderQueue);
-renderQueue(); if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+
+addEventListener("online", probe); addEventListener("offline", () => { renderNet(); });
+$("lang").value = localStorage.getItem("gfLang") || "en-IN";
+applyLang(); probe(); setInterval(probe, 5000);
+if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 </script></body></html>
