@@ -48,7 +48,10 @@ a.coop{display:block;text-align:center;margin:16px 0;color:var(--leaf);font-weig
 
 .pill{cursor:default}.offbtn{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:99px;padding:5px 12px;font-size:14px;min-height:0;margin-left:6px}
 .offbtn.on{background:var(--red);border-color:var(--red)}.top .ctl{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
-</style></head><body>
+.prof{display:grid;gap:8px;margin:8px 0}.prof div{background:var(--paper);border-radius:14px;padding:10px 14px}.prof small{display:block;color:var(--mute)}
+.demo{background:#fff6e0;border:2px dashed var(--saffron);border-radius:12px;padding:10px;margin:8px 0;font-weight:700}a.lnk{display:block;margin-top:10px;color:var(--leaf);font-weight:600;cursor:pointer}
+nav button{font-size:13px}
+.offer{margin-top:12px;border-radius:16px;padding:14px;background:#e6f5ec;border:2px solid var(--ok)}.offer b{display:block;font-size:18px}.offer p{margin:6px 0 10px}</style></head><body>
 <header>
  <div class="top"><div class="brand">Gramin<span>Finance</span></div>
   <div class="ctl"><span id="net" class="pill"><i></i><em id="netTxt">Online</em></span>
@@ -71,15 +74,18 @@ a.coop{display:block;text-align:center;margin:16px 0;color:var(--leaf);font-weig
 
  <section id="t-loan" class="tab"><div class="panel">
   <h2 data-i="loan_t"></h2><p class="sub" data-i="loan_s"></p>
-  <input id="loanAmt" type="number" inputmode="numeric" data-ph="loanamt_ph"><input id="purpose" data-ph="purpose_ph">
+  <button class="mic" style="width:100%;margin-bottom:6px" onclick="hearLoan()" data-i="hear_btn"></button><input id="loanAmt" type="number" inputmode="numeric" data-ph="loanamt_ph"><input id="purpose" data-ph="purpose_ph">
   <div class="row"><button class="mic" onclick="listen('purpose')" data-i="speak"></button><button class="go" onclick="applyLoan()" data-i="loan_btn"></button></div>
   <div id="loanOut"></div></div></section>
+ <section id="t-account" class="tab"><div class="panel"><h2 data-i="acct_t"></h2><div id="acct"></div></div></section>
  <a class="coop" href="/coop.html" data-i="coop"></a>
 </main>
 <nav><button class="on" data-t="scam" onclick="show('scam')"><span>🛡️</span><em data-i="nav_scam"></em></button>
 <button data-t="pay" onclick="show('pay')"><span>💸</span><em data-i="nav_pay"></em><b id="badge"></b></button>
-<button data-t="loan" onclick="show('loan')"><span>🌾</span><em data-i="nav_loan"></em></button></nav>
+<button data-t="loan" onclick="show('loan')"><span>🌾</span><em data-i="nav_loan"></em></button>
+<button data-t="account" onclick="show('account')"><span>👤</span><em data-i="nav_acct"></em></button></nav>
 
+<script src="/rules.js"></script>
 <script>
 const S = {
  "en-IN": {tag:"Pay · Borrow · Stay safe", sim:"Test offline", sim_on:"Offline test ON", online:"Online", offline:"Offline", offline_test:"Offline (test)",
@@ -91,7 +97,10 @@ const S = {
   q_queued:"⏳ Waiting for network", q_syncing:"🔄 Sending", q_settled:"✅ Settled · ref", q_remove:"Remove", none:"No payments yet",
   l_amount:"Amount", l_emi:"Monthly EMI", l_rate:"Interest/yr", l_wait:"⏳ Waiting for cooperative approval · ID",
   say_paid:"Your payment is complete", say_loan:(r)=>`Loan of ₹${r.amount} for ${r.months} months at ${r.rate_pa}% a year, EMI ₹${r.emi}. Waiting for cooperative approval.`,
-  need_net:"This needs internet. Your payments still work offline.", no_voice:"Open in Chrome for voice input", srv:"Server not reachable, try again"},
+  need_net:"This needs internet. Your payments still work offline.", no_voice:"Open in Chrome for voice input", srv:"Server not reachable, try again", l_queued:"⏳ Saved on your phone. It will be sent when you are online", l_ok:"✅ Approved ·", err_loan:"Enter an amount from ₹500 to ₹10,000", src_local:"Checked on your phone (works offline)", src_ai:"Checked by AI", offer_t:"🤝 A safe alternative", offer_b:"Cooperative bank loan: ₹500 to ₹10,000, 7% a year, 6 months. No fee to apply. You pay nothing before you get the loan.", offer_btn:"See the safe loan", say_offer:"A safe option: a cooperative bank loan of 500 to 10,000 rupees at 7 percent a year. You pay nothing before you get the loan.", hear_btn:"🎤 Say your loan request", say_heard:(a)=>`I heard ${a} rupees. Press Ask for loan to confirm.`, err_heard:"I could not hear an amount from 500 to 10,000. Please try again or type it.", nav_acct:"Account", acct_t:"👤 My account", acct_s:"Log in with your mobile number so payments and loans go to the right account", phone_ph:"10-digit mobile number", send_otp:"Send OTP",
+  otp_ph:"6-digit OTP", verify:"Verify", demo_note:"Demo mode: your OTP is", otp_s:"We sent an OTP to", link_s:"Link your UPI ID so your payments can be settled", name_ph:"Your full name", upi_ph:"UPI ID (e.g. ramesh@oksbi)", save_link:"Link account",
+  prof_name:"Name", prof_phone:"Mobile", prof_upi:"UPI ID", linked:"✅ Account linked. Your payments will go to this account.", logout:"Log out", login_first:"Please log in and link your account first.",
+  err_phone:"Enter a valid 10-digit mobile number", err_otp:"Enter the 6-digit OTP", err_upi:"Enter a valid UPI ID like name@bank", err_name:"Enter your name", change_no:"Use a different number"},
  "hi-IN": {tag:"भुगतान करें · उधार लें · सुरक्षित रहें", sim:"ऑफलाइन जाँच", sim_on:"ऑफलाइन जाँच चालू", online:"ऑनलाइन", offline:"ऑफलाइन", offline_test:"ऑफलाइन (जाँच)",
   scam_t:"🛡️ स्कैम जाँच", scam_s:"मैसेज बोलें या चिपकाएँ", scam_ph:"यहाँ मैसेज डालें…", speak:"🎤 बोलें", check:"जाँचें",
   pay_t:"💸 भुगतान", pay_s:"इंटरनेट नहीं है? कोई बात नहीं, बाद में अपने-आप हो जाएगा", payee_ph:"किसे दें? (जैसे मंडी व्यापारी)", amt_ph:"रकम ₹", pay_btn:"भुगतान करें", send_now:"अभी भेजें",
@@ -101,20 +110,32 @@ const S = {
   q_queued:"⏳ नेटवर्क का इंतज़ार", q_syncing:"🔄 भेज रहे हैं", q_settled:"✅ हो गया · ref", q_remove:"हटाएँ", none:"कोई भुगतान नहीं",
   l_amount:"रकम", l_emi:"किस्त/माह", l_rate:"ब्याज/साल", l_wait:"⏳ मंज़ूरी का इंतज़ार · ID",
   say_paid:"आपका भुगतान हो गया", say_loan:(r)=>`₹${r.amount} का लोन, ${r.months} महीने, ब्याज ${r.rate_pa} प्रतिशत सालाना, किस्त ₹${r.emi}। सहकारी बैंक की मंज़ूरी का इंतज़ार है।`,
-  need_net:"इसके लिए इंटरनेट चाहिए। भुगतान ऑफलाइन भी चलता है।", no_voice:"आवाज़ के लिए Chrome में खोलें", srv:"सर्वर नहीं मिला, फिर कोशिश करें"}
+  need_net:"इसके लिए इंटरनेट चाहिए। भुगतान ऑफलाइन भी चलता है।", no_voice:"आवाज़ के लिए Chrome में खोलें", srv:"सर्वर नहीं मिला, फिर कोशिश करें", l_queued:"⏳ फ़ोन में सेव है। नेटवर्क आते ही भेज दिया जाएगा", l_ok:"✅ मंज़ूर ·", err_loan:"₹500 से ₹10,000 के बीच रकम डालें", src_local:"फ़ोन पर जाँचा गया (ऑफलाइन भी चलता है)", src_ai:"AI से जाँचा गया", offer_t:"🤝 एक सुरक्षित विकल्प", offer_b:"सहकारी बैंक लोन: ₹500 से ₹10,000, 7% सालाना, 6 महीने। आवेदन की कोई फीस नहीं। लोन मिलने से पहले कोई पैसा नहीं देना।", offer_btn:"सुरक्षित लोन देखें", say_offer:"एक सुरक्षित विकल्प: सहकारी बैंक से 500 से 10,000 रुपये तक का लोन, 7 प्रतिशत सालाना। लोन मिलने से पहले कोई पैसा नहीं देना है।", hear_btn:"🎤 अपना लोन बोलकर बताएँ", say_heard:(a)=>`मैंने ${a} रुपये सुना। पक्का करने के लिए लोन माँगें दबाएँ।`, err_heard:"500 से 10,000 के बीच की रकम सुनाई नहीं दी। फिर बोलें या टाइप करें।", nav_acct:"खाता", acct_t:"👤 मेरा खाता", acct_s:"मोबाइल नंबर से लॉगिन करें ताकि भुगतान और लोन सही खाते में जाएँ", phone_ph:"10 अंकों का मोबाइल नंबर", send_otp:"OTP भेजें",
+  otp_ph:"6 अंकों का OTP", verify:"जाँचें", demo_note:"डेमो मोड: आपका OTP है", otp_s:"OTP भेजा गया:", link_s:"अपनी UPI ID जोड़ें ताकि भुगतान हो सके", name_ph:"आपका पूरा नाम", upi_ph:"UPI ID (जैसे ramesh@oksbi)", save_link:"खाता जोड़ें",
+  prof_name:"नाम", prof_phone:"मोबाइल", prof_upi:"UPI ID", linked:"✅ खाता जुड़ गया। आपके भुगतान इसी खाते से होंगे।", logout:"लॉग आउट", login_first:"पहले लॉगिन करें और अपना खाता जोड़ें।",
+  err_phone:"सही 10 अंकों का मोबाइल नंबर डालें", err_otp:"6 अंकों का OTP डालें", err_upi:"सही UPI ID डालें, जैसे name@bank", err_name:"अपना नाम डालें", change_no:"दूसरा नंबर इस्तेमाल करें"}
 };
 const $ = id => document.getElementById(id), lang = () => $("lang").value, hi = () => lang()==="hi-IN", T = k => S[lang()][k];
-const post = (u, b) => fetch(u, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b)}).then(r => r.json());
+let token = localStorage.getItem("gfToken") || "", profile = JSON.parse(localStorage.getItem("gfProfile") || "null"), step = "phone", pendingPhone = "", demoOtp = "";
+const post = async (u, b) => {
+  const r = await fetch(u, {method:"POST", headers:{"Content-Type":"application/json", ...(token ? {Authorization:"Bearer " + token} : {})}, body:JSON.stringify(b)});
+  if(r.status === 401) throw new Error("auth");
+  return r.json();
+};
+const loggedIn = () => !!(token && profile && profile.linked);
 let lastVerdict = null, lastLoan = null;
 
 function applyLang(){
   document.documentElement.lang = hi() ? "hi" : "en";
   document.querySelectorAll("[data-i]").forEach(e => { if(e.id !== "offBtn") e.textContent = T(e.dataset.i); });
   document.querySelectorAll("[data-ph]").forEach(e => e.placeholder = T(e.dataset.ph));
-  renderNet(); renderQueue(); if(lastVerdict) showVerdict(lastVerdict, false); if(lastLoan) showLoan(lastLoan, false);
+  renderNet(); renderQueue(); renderAccount(); if(lastVerdict) showVerdict(lastVerdict, false); renderLoans();
 }
 function setLang(){ localStorage.setItem("gfLang", lang()); applyLang(); }
-function show(t){ document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.id==="t-"+t));
+function show(t){ let msg = "";
+  if((t === "pay" || t === "loan") && !loggedIn()){ t = "account"; msg = T("login_first"); }
+  if(t === "account") renderAccount(); if(msg) acctMsg(msg);
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.id==="t-"+t));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t===t)); }
 function speak(t){ const u = new SpeechSynthesisUtterance(t); u.lang = lang(); speechSynthesis.cancel(); speechSynthesis.speak(u); }
 function listen(target){
@@ -131,24 +152,27 @@ function renderNet(){
   $("netTxt").textContent = manualOff ? T("offline_test") : isOnline() ? T("online") : T("offline");
   $("offBtn").className = "offbtn" + (manualOff ? " on" : ""); $("offBtn").textContent = manualOff ? T("sim_on") : T("sim");
 }
-function toggleOffline(){ manualOff = !manualOff; localStorage.setItem("gfOff", manualOff ? "1" : "0"); renderNet(); renderQueue(); if(isOnline()) sync(); }
+function toggleOffline(){ manualOff = !manualOff; localStorage.setItem("gfOff", manualOff ? "1" : "0"); renderNet(); renderQueue(); if(isOnline()){ sync(); syncLoans(); } }
 async function probe(){
   try{ await fetch("/sw.js", {method:"HEAD", cache:"no-store"}); reach = true; }catch(e){ reach = false; }
-  renderNet(); if(isOnline()) sync();
+  renderNet(); if(isOnline()){ sync(); syncLoans(); }
 }
 const guardedPost = async (u, b) => { if(!isOnline()) throw new Error("offline"); try{ return await post(u, b); }catch(e){ reach = false; renderNet(); throw e; } };
 
 /* ---------- scam check ---------- */
 function showVerdict(res, say){
-  lastVerdict = res; const adv = hi() ? res.advice_hi : res.advice_en;
-  $("fraudOut").innerHTML = `<div class="verdict ${res.risk}"><div class="big">${T("v_"+res.risk)}</div>
+  lastVerdict = res; const adv = hi() ? res.advice_hi : res.advice_en, unsafe = res.risk !== "low";
+  $("fraudOut").innerHTML = `<div class="verdict ${res.risk}"><div class="big">${T("v_" + res.risk)}</div>
    <div class="bar"><b style="width:${res.score}%"></b></div>
-   <div class="why">${(hi()?res.reasons_hi:res.reasons_en).map(x=>`<span>${x}</span>`).join("")}</div><div class="advice">${adv}</div></div>`;
-  if(say) speak(adv);
+   <div class="why">${(hi() ? res.reasons_hi : res.reasons_en).map(x => `<span>${x}</span>`).join("")}</div><div class="advice">${adv}</div>
+   <small style="opacity:.85">${T(res.source === "llm" ? "src_ai" : "src_local")}</small></div>`
+   + (unsafe ? `<div class="offer"><b>${T("offer_t")}</b><p>${T("offer_b")}</p><button class="go" onclick="show('loan')">${T("offer_btn")}</button></div>` : "");
+  if(say) speak(unsafe ? adv + " " + T("say_offer") : adv);   // warn first, then explain the real option by voice
 }
-async function checkScam(){
-  try{ showVerdict(await guardedPost("/api/fraud/check", {text: $("msg").value}), true); }
-  catch(e){ $("fraudOut").innerHTML = `<div class="stamp">${T("need_net")}</div>`; lastVerdict = null; }
+async function checkScam(){   // runs on the phone first (works offline), then asks the server's AI if online
+  const text = $("msg").value; if(!text.trim()) return;
+  showVerdict(GFRules.check(text), true);
+  if(isOnline()){ try{ const r = await post("/api/fraud/check", {text}); if(r.source === "llm") showVerdict(r, false); }catch(e){} }
 }
 
 /* ---------- offline payment queue (IndexedDB) ---------- */
@@ -177,13 +201,14 @@ async function renderQueue(){
 }
 async function removePay(id){ await dbDel(id); renderQueue(); }
 async function pay(){
+  if(!loggedIn()) return needLogin();
   const a = +$("amt").value; if(!a || a <= 0) return;
-  await dbPut({client_id: uid(), payee: $("payee").value || "Payee", amount: a, created_at: Math.floor(Date.now()/1000), status: "queued", attempts: 0});
+  await dbPut({payer: profile.phone, client_id: uid(), payee: $("payee").value || "Payee", amount: a, created_at: Math.floor(Date.now()/1000), status: "queued", attempts: 0});
   $("amt").value = ""; await renderQueue(); sync();
 }
 async function sync(){
-  if(syncing || !isOnline()) return;
-  const q = (await dbAll()).filter(p => p.status === "queued" || p.status === "syncing");
+  if(syncing || !isOnline() || !token || !profile) return;
+  const q = (await dbAll()).filter(p => (p.status === "queued" || p.status === "syncing") && (!p.payer || p.payer === profile.phone));   // payments queued before login join the logged-in account
   if(!q.length) return;
   syncing = true; clearTimeout(retryTimer);
   for(const p of q){ p.status = "syncing"; p.attempts++; await dbPut(p); }
@@ -197,6 +222,7 @@ async function sync(){
       await dbPut(p); }
     retryMs = 2000; if(ok) speak(T("say_paid"));
   }catch(e){
+    if(e.message === "auth"){ for(const p of q){ p.status = "queued"; p.attempts--; await dbPut(p); } syncing = false; await renderQueue(); clearSession(); needLogin(); return; }
     reach = false; renderNet();
     for(const p of q){ if(p.attempts >= 6){ p.status = "failed"; p.error = T("srv"); } else p.status = "queued"; await dbPut(p); }
     retryTimer = setTimeout(sync, retryMs); retryMs = Math.min(retryMs * 2, 30000);
@@ -204,22 +230,108 @@ async function sync(){
   syncing = false; await renderQueue();
 }
 
-/* ---------- loan ---------- */
-function showLoan(res, say){
-  lastLoan = res;
-  $("loanOut").innerHTML = `<div class="terms"><div><b>₹${res.amount}</b><small>${T("l_amount")}</small></div><div><b>₹${res.emi}</b><small>${T("l_emi")}</small></div><div><b>${res.rate_pa}%</b><small>${T("l_rate")}</small></div></div>
-   <div class="stamp">${T("l_wait")} ${res.id}</div>`;
-  if(say) speak(T("say_loan")(res));
+/* ---------- account: phone login + link UPI ---------- */
+const maskPhone = p => "+91 " + p.slice(0, 2) + "••••••" + p.slice(-2);
+const acctMsg = (m) => { const e = $("acctMsg"); if(e && m) e.innerHTML = `<div class="stamp">${esc(m)}</div>`; };
+function saveSession(t, p){ token = t; profile = p; localStorage.setItem("gfToken", t || ""); localStorage.setItem("gfProfile", JSON.stringify(p || null)); }
+function clearSession(){ saveSession("", null); step = "phone"; renderAccount(); }
+function needLogin(){ show("account"); }
+function logout(){ if(token) fetch("/api/auth/logout", {method:"POST", headers:{Authorization:"Bearer " + token}}).catch(() => {}); clearSession(); }
+function renderAccount(){
+  renderLoans();
+  if(token && profile) step = profile.linked ? "profile" : "link"; else if(step === "profile" || step === "link") step = "phone";
+  const pad = "<div id='acctMsg'></div>";
+  if(step === "profile") $("acct").innerHTML = `<div class="prof"><div><small>${T("prof_name")}</small><b>${esc(profile.name)}</b></div><div><small>${T("prof_phone")}</small><b>${maskPhone(profile.phone)}</b></div><div><small>${T("prof_upi")}</small><b>${esc(profile.upi)}</b></div></div><div class="stamp">${T("linked")}</div><p><button onclick="logout()">${T("logout")}</button></p>` + pad;
+  else if(step === "link") $("acct").innerHTML = `<p class="sub">${T("link_s")}</p><input id="lname" placeholder="${T("name_ph")}"><input id="lupi" autocapitalize="none" placeholder="${T("upi_ph")}"><button class="go" onclick="saveLink()">${T("save_link")}</button>` + pad;
+  else if(step === "otp") $("acct").innerHTML = `<p class="sub">${T("otp_s")} ${maskPhone(pendingPhone)}</p>${demoOtp ? `<div class="demo">${T("demo_note")} ${demoOtp}</div>` : ""}<input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="${T("otp_ph")}"><button class="go" onclick="verifyOtp()">${T("verify")}</button><a class="lnk" onclick="step='phone';renderAccount()">${T("change_no")}</a>` + pad;
+  else $("acct").innerHTML = `<p class="sub">${T("acct_s")}</p><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="${T("phone_ph")}" value="${esc(pendingPhone)}"><button class="go" onclick="sendOtp()">${T("send_otp")}</button>` + pad;
+}
+async function sendOtp(){
+  const ph = $("phone").value.trim(); if(!/^[6-9]\d{9}$/.test(ph)) return acctMsg(T("err_phone"));
+  try{ const r = await post("/api/auth/send-otp", {phone: ph}); if(r.detail) return acctMsg(typeof r.detail === "string" ? r.detail : T("err_phone"));
+    pendingPhone = ph; demoOtp = r.demo_otp || ""; step = "otp"; renderAccount();
+  }catch(e){ acctMsg(T("need_net")); }
+}
+async function verifyOtp(){
+  const otp = $("otp").value.trim(); if(!/^\d{6}$/.test(otp)) return acctMsg(T("err_otp"));
+  try{ const r = await post("/api/auth/verify", {phone: pendingPhone, otp});
+    if(r.detail) return acctMsg(typeof r.detail === "string" ? r.detail : T("err_otp"));
+    saveSession(r.token, r.profile); demoOtp = ""; renderAccount(); if(profile.linked){ show("pay"); sync(); }
+  }catch(e){ acctMsg(T("need_net")); }
+}
+async function saveLink(){
+  const name = $("lname").value.trim(), upi = $("lupi").value.trim();
+  if(name.length < 2) return acctMsg(T("err_name")); if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)) return acctMsg(T("err_upi"));
+  try{ const r = await post("/api/me/link", {name, upi}); if(r.detail) return acctMsg(typeof r.detail === "string" ? r.detail : T("err_upi"));
+    saveSession(token, r); renderAccount(); show("pay"); sync();
+  }catch(e){ if(e.message === "auth"){ clearSession(); } else acctMsg(T("need_net")); }
+}
+async function boot(){   // refresh profile when online; offline keeps the saved login
+  if(!token) return;
+  try{ const r = await fetch("/api/me", {headers:{Authorization:"Bearer " + token}});
+    if(r.status === 401){ clearSession(); return; } saveSession(token, await r.json()); renderAccount(); sync(); syncLoans();
+  }catch(e){}
+}
+
+/* ---------- speak a loan request: amount + purpose ---------- */
+const NUM = {"एक":1,"दो":2,"तीन":3,"चार":4,"पांच":5,"पाँच":5,"छह":6,"छः":6,"सात":7,"आठ":8,"नौ":9,"दस":10,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+function parseAmount(s){
+  s = s.toLowerCase().replace(/[,₹]/g, ""); const d = s.match(/\d+(\.\d+)?/); if(d) return Math.round(+d[0]);
+  let total = 0, cur = 0;
+  for(const w of s.split(/\s+/)){
+    if(NUM[w]) cur = NUM[w];
+    else if(/^(सौ|hundred)$/.test(w)) cur = (cur || 1) * 100;
+    else if(/^(हज़ार|हजार|thousand)$/.test(w)){ total += (cur || 1) * 1000; cur = 0; }
+  }
+  return total + cur;
+}
+function hearLoan(){
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition; if(!R) return alert(T("no_voice"));
+  const r = new R(); r.lang = lang();
+  r.onresult = e => { const text = e.results[0][0].transcript, a = parseAmount(text); $("purpose").value = text;
+    if(a >= 500 && a <= 10000){ $("loanAmt").value = a; speak(T("say_heard")(a)); } else speak(T("err_heard")); };
+  r.start();
+}
+
+/* ---------- loan requests: saved on the phone first, sent when online ---------- */
+const loadL = () => JSON.parse(localStorage.getItem("gfLoans") || "[]"), saveL = l => localStorage.setItem("gfLoans", JSON.stringify(l));
+const emiOf = a => Math.round(a * (1 + 0.07 * 6 / 12) / 6 * 100) / 100;   // same demo terms as the server
+function renderLoans(){
+  const me = profile && profile.phone, mine = loadL().filter(l => l.payer === me).sort((a, b) => b.created_at - a.created_at);
+  $("loanOut").innerHTML = mine.map(l => {
+    const st = l.status === "approved" ? `${T("l_ok")} <code>${esc((l.tx_hash || "").slice(0, 12))}…</code>`
+      : l.status === "failed" ? `❌ ${esc(l.error)} <button class="x" onclick="removeLoan('${l.cid}')">${T("q_remove")}</button>`
+      : l.status === "submitted" ? `${T("l_wait")} ${esc(l.id)}` : T("l_queued");
+    return `<div class="q${l.status === "approved" ? " done" : l.status === "failed" ? " bad" : ""}"><div><b>₹${l.amount}</b> · ${T("l_emi")} ₹${emiOf(l.amount)} × 6<small>${st}</small></div></div>`;
+  }).join("");
 }
 async function applyLoan(){
-  try{ const res = await guardedPost("/api/loans/apply", {amount:+$("loanAmt").value, purpose:$("purpose").value});
-    if(res.detail){ $("loanOut").innerHTML = `<div class="stamp">${esc(typeof res.detail==="string" ? res.detail : "Check the amount")}</div>`; lastLoan = null; return; }
-    showLoan(res, true);
-  }catch(e){ $("loanOut").innerHTML = `<div class="stamp">${T("need_net")}</div>`; lastLoan = null; }
+  if(!loggedIn()) return needLogin();
+  const a = +$("loanAmt").value;
+  if(!(a >= 500 && a <= 10000)){ $("loanOut").insertAdjacentHTML("afterbegin", `<div class="stamp">${T("err_loan")}</div>`); return; }
+  const l = loadL(); l.push({cid: uid(), payer: profile.phone, amount: a, purpose: $("purpose").value.trim(), created_at: Math.floor(Date.now() / 1000), status: "queued"}); saveL(l);
+  $("loanAmt").value = ""; $("purpose").value = ""; renderLoans();
+  speak(T("say_loan")({amount: a, months: 6, rate_pa: 7, emi: emiOf(a)}));
+  syncLoans();
 }
+async function syncLoans(){
+  if(!isOnline() || !token || !profile) return;
+  const l = loadL(); let changed = false;
+  for(const x of l.filter(x => x.payer === profile.phone && x.status === "queued")){
+    try{ const r = await post("/api/loans/apply", {amount: x.amount, purpose: x.purpose, client_id: x.cid});
+      if(r.detail){ x.status = "failed"; x.error = typeof r.detail === "string" ? r.detail : "Rejected"; } else { x.status = "submitted"; x.id = r.id; }
+      changed = true;
+    }catch(e){ if(e.message === "auth"){ clearSession(); needLogin(); return; } break; }
+  }
+  try{ const r = await fetch("/api/loans/mine", {headers: {Authorization: "Bearer " + token}});
+    if(r.ok) for(const s of await r.json()){ const x = l.find(y => y.id === s.id); if(x && s.status === "approved" && x.status !== "approved"){ x.status = "approved"; x.tx_hash = s.tx_hash; changed = true; } }
+  }catch(e){}
+  if(changed){ saveL(l); renderLoans(); }
+}
+function removeLoan(cid){ saveL(loadL().filter(x => x.cid !== cid)); renderLoans(); }
 
 addEventListener("online", probe); addEventListener("offline", () => { renderNet(); });
 $("lang").value = localStorage.getItem("gfLang") || "en-IN";
-applyLang(); probe(); setInterval(probe, 5000);
+applyLang(); boot(); probe(); setInterval(probe, 5000);
 if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 </script></body></html>

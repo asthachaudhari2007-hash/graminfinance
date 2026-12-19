@@ -1,2 +1,4 @@
 fastapi==0.115.0
 uvicorn==0.30.6
+# optional AI second opinion for the scam check (needs ANTHROPIC_API_KEY):
+# anthropic
