@@ -1,4 +1,5 @@
-import hmac, json, os, re, secrets, time, uuid
+import hmac, json, os, re, secrets, sqlite3, time, uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -8,19 +9,39 @@ from .ledger import Ledger
 
 app = FastAPI(title="GraminFinance")
 ledger = Ledger()
+ROOT = Path(__file__).parent.parent
 DEMO = os.environ.get("GF_DEMO", "1") == "1"      # demo mode shows the OTP on screen; set GF_DEMO=0 once SMS is wired
-STORE = Path(__file__).parent.parent / "gf_data.json"   # users + sessions survive restarts (replaced by SQLite on Day 4)
-users: dict[str, dict] = {}
-sessions: dict[str, dict] = {}
-if STORE.exists():
-    _d = json.loads(STORE.read_text(encoding="utf-8")); users, sessions = _d.get("users", {}), _d.get("sessions", {})
-def save(): STORE.write_text(json.dumps({"users": users, "sessions": sessions}), encoding="utf-8")
-
-otps: dict[str, dict] = {}
-payments: dict[str, dict] = {}
-loans: dict[str, dict] = {}
+DB_PATH = os.environ.get("GF_DB", str(ROOT / "gf.db"))
 PHONE = re.compile(r"^[6-9]\d{9}$")
 UPI = re.compile(r"^[\w.\-]{2,}@[a-zA-Z]{2,}$")
+otps: dict[str, dict] = {}                        # short-lived (5 min), fine to keep in memory
+
+# ---------- database (SQLite: one file, no setup) ----------
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users(phone TEXT PRIMARY KEY, name TEXT DEFAULT '', upi TEXT DEFAULT '', created INTEGER);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, phone TEXT, exp REAL);
+CREATE TABLE IF NOT EXISTS payments(client_id TEXT PRIMARY KEY, payer TEXT, from_upi TEXT, payee TEXT, amount REAL, created_at INTEGER, ref TEXT, status TEXT);
+CREATE TABLE IF NOT EXISTS loans(id TEXT PRIMARY KEY, client_id TEXT, phone TEXT, name TEXT, amount REAL, purpose TEXT, months INTEGER, rate_pa REAL,
+  emi REAL, status TEXT, tx_hash TEXT, created_at INTEGER, approved_at INTEGER);
+CREATE TABLE IF NOT EXISTS ledger(idx INTEGER PRIMARY KEY, body TEXT);
+"""
+def q(sql, args=(), one=False):
+    con = sqlite3.connect(DB_PATH, timeout=10); con.row_factory = sqlite3.Row
+    try:
+        rows = con.execute(sql, args).fetchall(); con.commit()
+        return (rows[0] if rows else None) if one else rows
+    finally: con.close()
+
+def init():
+    con = sqlite3.connect(DB_PATH); con.executescript(SCHEMA); con.commit(); con.close()
+    old = ROOT / "gf_data.json"                   # one-time import of users from the earlier JSON file
+    if old.exists() and not q("SELECT 1 FROM users LIMIT 1", one=True):
+        d = json.loads(old.read_text(encoding="utf-8"))
+        for u in d.get("users", {}).values():
+            q("INSERT OR IGNORE INTO users(phone,name,upi,created) VALUES(?,?,?,?)", (u["phone"], u.get("name", ""), u.get("upi", ""), u.get("created", 0)))
+        for t, s in d.get("sessions", {}).items(): q("INSERT OR IGNORE INTO sessions VALUES(?,?,?)", (t, s["phone"], s["exp"]))
+    ledger.blocks = [json.loads(r["body"]) for r in q("SELECT body FROM ledger ORDER BY idx")]
+init()
 
 class Msg(BaseModel): text: str
 class PhoneReq(BaseModel): phone: str
@@ -30,12 +51,12 @@ class Tx(BaseModel): client_id: str; payee: str; amount: float; created_at: int
 class SyncReq(BaseModel): transactions: list[Tx]
 class LoanReq(BaseModel): amount: float; purpose: str = ""; client_id: str | None = None
 
-def public(u): return {"phone": u["phone"], "name": u.get("name", ""), "upi": u.get("upi", ""), "linked": bool(u.get("upi"))}
+def public(u): return {"phone": u["phone"], "name": u["name"] or "", "upi": u["upi"] or "", "linked": bool(u["upi"])}
 def current_user(authorization: str | None = Header(default=None)):
-    s = sessions.get((authorization or "").removeprefix("Bearer ").strip())
-    if not s or s["exp"] < time.time() or s["phone"] not in users:
-        raise HTTPException(401, "Please log in again")
-    return users[s["phone"]]
+    s = q("SELECT phone, exp FROM sessions WHERE token=?", ((authorization or "").removeprefix("Bearer ").strip(),), one=True)
+    u = q("SELECT * FROM users WHERE phone=?", (s["phone"],), one=True) if s else None
+    if not s or s["exp"] < time.time() or not u: raise HTTPException(401, "Please log in again")
+    return dict(u)
 
 # ---------- login ----------
 @app.post("/api/auth/send-otp")
@@ -56,13 +77,13 @@ def verify(r: VerifyReq):
     if rec["tries"] > 5: rec.pop("code"); raise HTTPException(429, "Too many wrong tries. Request a new OTP.")
     if not hmac.compare_digest(rec["code"], r.otp.strip()): raise HTTPException(400, "Wrong OTP")
     rec.pop("code")
-    u = users.setdefault(r.phone, {"phone": r.phone, "created": int(time.time())})
-    tok = secrets.token_urlsafe(32); sessions[tok] = {"phone": r.phone, "exp": time.time() + 30 * 86400}; save()
-    return {"token": tok, "profile": public(u)}
+    q("INSERT OR IGNORE INTO users(phone, created) VALUES(?,?)", (r.phone, int(time.time())))
+    tok = secrets.token_urlsafe(32); q("INSERT INTO sessions VALUES(?,?,?)", (tok, r.phone, time.time() + 30 * 86400))
+    return {"token": tok, "profile": public(dict(q("SELECT * FROM users WHERE phone=?", (r.phone,), one=True)))}
 
 @app.post("/api/auth/logout")
 def logout(authorization: str | None = Header(default=None)):
-    sessions.pop((authorization or "").removeprefix("Bearer ").strip(), None); save(); return {"ok": True}
+    q("DELETE FROM sessions WHERE token=?", ((authorization or "").removeprefix("Bearer ").strip(),)); return {"ok": True}
 
 @app.get("/api/me")
 def me(u=Depends(current_user)): return public(u)
@@ -72,7 +93,8 @@ def link(r: LinkReq, u=Depends(current_user)):
     name, upi = r.name.strip()[:60], r.upi.strip().lower()
     if len(name) < 2: raise HTTPException(400, "Enter your name")
     if not UPI.match(upi): raise HTTPException(400, "Enter a valid UPI ID, like name@bank")
-    u.update(name=name, upi=upi); save(); return public(u)
+    q("UPDATE users SET name=?, upi=? WHERE phone=?", (name, upi, u["phone"]))
+    return public({**u, "name": name, "upi": upi})
 
 # ---------- scam check (public: works without login) ----------
 @app.post("/api/fraud/check")
@@ -83,48 +105,59 @@ def fraud_check(m: Msg): return check_hybrid(m.text)
 def sync(req: SyncReq, u=Depends(current_user)):
     out = []
     for t in req.transactions:
-        if not u.get("upi"):
+        if not u["upi"]:
             out.append({"client_id": t.client_id, "status": "rejected", "reason": "Link your account first"}); continue
         if t.amount <= 0 or t.amount > 50000:
             out.append({"client_id": t.client_id, "status": "rejected", "reason": "Amount must be Rs 1 - 50,000"}); continue
-        if t.client_id not in payments:          # same tx synced twice is ignored (idempotent)
-            payments[t.client_id] = {**t.model_dump(), "payer": u["phone"], "from_upi": u["upi"], "status": "settled", "ref": uuid.uuid4().hex[:10]}
-        out.append({"client_id": t.client_id, "status": "settled", "ref": payments[t.client_id]["ref"]})
+        row = q("SELECT ref FROM payments WHERE client_id=?", (t.client_id,), one=True)    # same tx synced twice = settled once
+        ref = row["ref"] if row else uuid.uuid4().hex[:10]
+        if not row: q("INSERT INTO payments VALUES(?,?,?,?,?,?,?,?)", (t.client_id, u["phone"], u["upi"], t.payee, t.amount, t.created_at, ref, "settled"))
+        out.append({"client_id": t.client_id, "status": "settled", "ref": ref})
     return {"results": out}
 
 @app.get("/api/payments")
-def list_payments(u=Depends(current_user)): return [p for p in payments.values() if p["payer"] == u["phone"]]
+def list_payments(u=Depends(current_user)):
+    return [dict(r) for r in q("SELECT * FROM payments WHERE payer=? ORDER BY created_at DESC", (u["phone"],))]
 
 # ---------- loans ----------
+def loan_out(r):
+    l = dict(r)
+    if l["status"] == "approved" and l["approved_at"]:      # repayment plan: one instalment every 30 days
+        base = datetime.fromtimestamp(l["approved_at"], timezone.utc)
+        l["schedule"] = [{"n": i, "due": (base + timedelta(days=30 * i)).date().isoformat(), "amount": l["emi"]} for i in range(1, l["months"] + 1)]
+    return l
+
 @app.post("/api/loans/apply")
 def apply(req: LoanReq, u=Depends(current_user)):
-    if not u.get("upi"): raise HTTPException(403, "Link your account first")
+    if not u["upi"]: raise HTTPException(403, "Link your account first")
     if not 500 <= req.amount <= 10000: raise HTTPException(400, "Demo loans are Rs 500 - 10,000")
-    for old in loans.values():                      # same request sent twice (offline retry) = same loan
-        if req.client_id and old.get("client_id") == req.client_id and old["phone"] == u["phone"]: return old
-    months, rate = 6, 7.0                         # DEMO terms, not real bank rates
-    total = req.amount * (1 + rate / 100 * months / 12); lid = uuid.uuid4().hex[:8]
-    ph = u["phone"]
-    loans[lid] = {"id": lid, "client_id": req.client_id, "name": f"{u['name']} ({ph[:2]}••••••{ph[-2:]})", "phone": ph, "amount": req.amount, "purpose": req.purpose,
-                  "months": months, "rate_pa": rate, "emi": round(total / months, 2), "status": "pending", "tx_hash": None}
-    return loans[lid]
+    if req.client_id:                                       # same request sent twice (offline retry) = same loan
+        old = q("SELECT * FROM loans WHERE client_id=? AND phone=?", (req.client_id, u["phone"]), one=True)
+        if old: return loan_out(old)
+    months, rate = 6, 7.0                                   # DEMO terms, not real bank rates
+    total = req.amount * (1 + rate / 100 * months / 12); lid = uuid.uuid4().hex[:8]; ph = u["phone"]
+    q("INSERT INTO loans VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (lid, req.client_id, ph, f"{u['name']} ({ph[:2]}••••••{ph[-2:]})", req.amount, req.purpose,
+      months, rate, round(total / months, 2), "pending", None, int(time.time()), None))
+    return loan_out(q("SELECT * FROM loans WHERE id=?", (lid,), one=True))
 
 @app.get("/api/loans/mine")
-def my_loans(u=Depends(current_user)): return [l for l in loans.values() if l["phone"] == u["phone"]]
+def my_loans(u=Depends(current_user)):
+    return [loan_out(r) for r in q("SELECT * FROM loans WHERE phone=? ORDER BY created_at DESC", (u["phone"],))]
 
 @app.get("/api/loans")
-def list_loans(): return list(loans.values())   # cooperative dashboard (demo: open; add staff login later)
+def list_loans(): return [loan_out(r) for r in q("SELECT * FROM loans ORDER BY created_at DESC")]   # co-op dashboard (demo: open; add staff login later)
 
 @app.post("/api/loans/{lid}/approve")
 def approve(lid: str):
-    if lid not in loans: raise HTTPException(404, "Loan not found")
-    loan = loans[lid]
-    if loan["status"] != "approved":
-        block = ledger.add({"loan_id": lid, "amount": loan["amount"], "event": "APPROVED"})
-        loan.update(status="approved", tx_hash="0x" + block["hash"][:40])
-    return loan
+    row = q("SELECT * FROM loans WHERE id=?", (lid,), one=True)
+    if not row: raise HTTPException(404, "Loan not found")
+    if row["status"] != "approved":
+        block = ledger.add({"loan_id": lid, "amount": row["amount"], "event": "APPROVED"})
+        q("INSERT INTO ledger(idx, body) VALUES(?,?)", (block["index"], json.dumps(block)))
+        q("UPDATE loans SET status='approved', tx_hash=?, approved_at=? WHERE id=?", ("0x" + block["hash"][:40], int(time.time()), lid))
+    return loan_out(q("SELECT * FROM loans WHERE id=?", (lid,), one=True))
 
 @app.get("/api/ledger")
 def get_ledger(): return {"valid": ledger.verify(), "blocks": ledger.blocks}
 
-app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "frontend", html=True), name="web")
+app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="web")

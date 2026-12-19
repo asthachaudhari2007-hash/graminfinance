@@ -97,7 +97,7 @@ const S = {
   q_queued:"⏳ Waiting for network", q_syncing:"🔄 Sending", q_settled:"✅ Settled · ref", q_remove:"Remove", none:"No payments yet",
   l_amount:"Amount", l_emi:"Monthly EMI", l_rate:"Interest/yr", l_wait:"⏳ Waiting for cooperative approval · ID",
   say_paid:"Your payment is complete", say_loan:(r)=>`Loan of ₹${r.amount} for ${r.months} months at ${r.rate_pa}% a year, EMI ₹${r.emi}. Waiting for cooperative approval.`,
-  need_net:"This needs internet. Your payments still work offline.", no_voice:"Open in Chrome for voice input", srv:"Server not reachable, try again", l_queued:"⏳ Saved on your phone. It will be sent when you are online", l_ok:"✅ Approved ·", err_loan:"Enter an amount from ₹500 to ₹10,000", src_local:"Checked on your phone (works offline)", src_ai:"Checked by AI", offer_t:"🤝 A safe alternative", offer_b:"Cooperative bank loan: ₹500 to ₹10,000, 7% a year, 6 months. No fee to apply. You pay nothing before you get the loan.", offer_btn:"See the safe loan", say_offer:"A safe option: a cooperative bank loan of 500 to 10,000 rupees at 7 percent a year. You pay nothing before you get the loan.", hear_btn:"🎤 Say your loan request", say_heard:(a)=>`I heard ${a} rupees. Press Ask for loan to confirm.`, err_heard:"I could not hear an amount from 500 to 10,000. Please try again or type it.", nav_acct:"Account", acct_t:"👤 My account", acct_s:"Log in with your mobile number so payments and loans go to the right account", phone_ph:"10-digit mobile number", send_otp:"Send OTP",
+  need_net:"This needs internet. Your payments still work offline.", no_voice:"Open in Chrome for voice input", srv:"Server not reachable, try again", l_queued:"⏳ Saved on your phone. It will be sent when you are online", l_ok:"✅ Approved ·", err_loan:"Enter an amount from ₹500 to ₹10,000", src_local:"Checked on your phone (works offline)", src_ai:"Checked by AI", offer_t:"🤝 A safe alternative", offer_b:"Cooperative bank loan: ₹500 to ₹10,000, 7% a year, 6 months. No fee to apply. You pay nothing before you get the loan.", offer_btn:"See the safe loan", say_offer:"A safe option: a cooperative bank loan of 500 to 10,000 rupees at 7 percent a year. You pay nothing before you get the loan.", hear_btn:"🎤 Say your loan request", l_due:"First instalment due", say_heard:(a)=>`I heard ${a} rupees. Press Ask for loan to confirm.`, err_heard:"I could not hear an amount from 500 to 10,000. Please try again or type it.", nav_acct:"Account", acct_t:"👤 My account", acct_s:"Log in with your mobile number so payments and loans go to the right account", phone_ph:"10-digit mobile number", send_otp:"Send OTP",
   otp_ph:"6-digit OTP", verify:"Verify", demo_note:"Demo mode: your OTP is", otp_s:"We sent an OTP to", link_s:"Link your UPI ID so your payments can be settled", name_ph:"Your full name", upi_ph:"UPI ID (e.g. ramesh@oksbi)", save_link:"Link account",
   prof_name:"Name", prof_phone:"Mobile", prof_upi:"UPI ID", linked:"✅ Account linked. Your payments will go to this account.", logout:"Log out", login_first:"Please log in and link your account first.",
   err_phone:"Enter a valid 10-digit mobile number", err_otp:"Enter the 6-digit OTP", err_upi:"Enter a valid UPI ID like name@bank", err_name:"Enter your name", change_no:"Use a different number"},
@@ -110,7 +110,7 @@ const S = {
   q_queued:"⏳ नेटवर्क का इंतज़ार", q_syncing:"🔄 भेज रहे हैं", q_settled:"✅ हो गया · ref", q_remove:"हटाएँ", none:"कोई भुगतान नहीं",
   l_amount:"रकम", l_emi:"किस्त/माह", l_rate:"ब्याज/साल", l_wait:"⏳ मंज़ूरी का इंतज़ार · ID",
   say_paid:"आपका भुगतान हो गया", say_loan:(r)=>`₹${r.amount} का लोन, ${r.months} महीने, ब्याज ${r.rate_pa} प्रतिशत सालाना, किस्त ₹${r.emi}। सहकारी बैंक की मंज़ूरी का इंतज़ार है।`,
-  need_net:"इसके लिए इंटरनेट चाहिए। भुगतान ऑफलाइन भी चलता है।", no_voice:"आवाज़ के लिए Chrome में खोलें", srv:"सर्वर नहीं मिला, फिर कोशिश करें", l_queued:"⏳ फ़ोन में सेव है। नेटवर्क आते ही भेज दिया जाएगा", l_ok:"✅ मंज़ूर ·", err_loan:"₹500 से ₹10,000 के बीच रकम डालें", src_local:"फ़ोन पर जाँचा गया (ऑफलाइन भी चलता है)", src_ai:"AI से जाँचा गया", offer_t:"🤝 एक सुरक्षित विकल्प", offer_b:"सहकारी बैंक लोन: ₹500 से ₹10,000, 7% सालाना, 6 महीने। आवेदन की कोई फीस नहीं। लोन मिलने से पहले कोई पैसा नहीं देना।", offer_btn:"सुरक्षित लोन देखें", say_offer:"एक सुरक्षित विकल्प: सहकारी बैंक से 500 से 10,000 रुपये तक का लोन, 7 प्रतिशत सालाना। लोन मिलने से पहले कोई पैसा नहीं देना है।", hear_btn:"🎤 अपना लोन बोलकर बताएँ", say_heard:(a)=>`मैंने ${a} रुपये सुना। पक्का करने के लिए लोन माँगें दबाएँ।`, err_heard:"500 से 10,000 के बीच की रकम सुनाई नहीं दी। फिर बोलें या टाइप करें।", nav_acct:"खाता", acct_t:"👤 मेरा खाता", acct_s:"मोबाइल नंबर से लॉगिन करें ताकि भुगतान और लोन सही खाते में जाएँ", phone_ph:"10 अंकों का मोबाइल नंबर", send_otp:"OTP भेजें",
+  need_net:"इसके लिए इंटरनेट चाहिए। भुगतान ऑफलाइन भी चलता है।", no_voice:"आवाज़ के लिए Chrome में खोलें", srv:"सर्वर नहीं मिला, फिर कोशिश करें", l_queued:"⏳ फ़ोन में सेव है। नेटवर्क आते ही भेज दिया जाएगा", l_ok:"✅ मंज़ूर ·", err_loan:"₹500 से ₹10,000 के बीच रकम डालें", src_local:"फ़ोन पर जाँचा गया (ऑफलाइन भी चलता है)", src_ai:"AI से जाँचा गया", offer_t:"🤝 एक सुरक्षित विकल्प", offer_b:"सहकारी बैंक लोन: ₹500 से ₹10,000, 7% सालाना, 6 महीने। आवेदन की कोई फीस नहीं। लोन मिलने से पहले कोई पैसा नहीं देना।", offer_btn:"सुरक्षित लोन देखें", say_offer:"एक सुरक्षित विकल्प: सहकारी बैंक से 500 से 10,000 रुपये तक का लोन, 7 प्रतिशत सालाना। लोन मिलने से पहले कोई पैसा नहीं देना है।", hear_btn:"🎤 अपना लोन बोलकर बताएँ", l_due:"पहली किस्त की तारीख", say_heard:(a)=>`मैंने ${a} रुपये सुना। पक्का करने के लिए लोन माँगें दबाएँ।`, err_heard:"500 से 10,000 के बीच की रकम सुनाई नहीं दी। फिर बोलें या टाइप करें।", nav_acct:"खाता", acct_t:"👤 मेरा खाता", acct_s:"मोबाइल नंबर से लॉगिन करें ताकि भुगतान और लोन सही खाते में जाएँ", phone_ph:"10 अंकों का मोबाइल नंबर", send_otp:"OTP भेजें",
   otp_ph:"6 अंकों का OTP", verify:"जाँचें", demo_note:"डेमो मोड: आपका OTP है", otp_s:"OTP भेजा गया:", link_s:"अपनी UPI ID जोड़ें ताकि भुगतान हो सके", name_ph:"आपका पूरा नाम", upi_ph:"UPI ID (जैसे ramesh@oksbi)", save_link:"खाता जोड़ें",
   prof_name:"नाम", prof_phone:"मोबाइल", prof_upi:"UPI ID", linked:"✅ खाता जुड़ गया। आपके भुगतान इसी खाते से होंगे।", logout:"लॉग आउट", login_first:"पहले लॉगिन करें और अपना खाता जोड़ें।",
   err_phone:"सही 10 अंकों का मोबाइल नंबर डालें", err_otp:"6 अंकों का OTP डालें", err_upi:"सही UPI ID डालें, जैसे name@bank", err_name:"अपना नाम डालें", change_no:"दूसरा नंबर इस्तेमाल करें"}
@@ -296,10 +296,15 @@ function hearLoan(){
 /* ---------- loan requests: saved on the phone first, sent when online ---------- */
 const loadL = () => JSON.parse(localStorage.getItem("gfLoans") || "[]"), saveL = l => localStorage.setItem("gfLoans", JSON.stringify(l));
 const emiOf = a => Math.round(a * (1 + 0.07 * 6 / 12) / 6 * 100) / 100;   // same demo terms as the server
+function nextDue(l){
+  if(!l.approved_at) return "";
+  const d = new Date((l.approved_at + 30 * 86400) * 1000).toLocaleDateString(hi() ? "hi-IN" : "en-IN", {day: "numeric", month: "short", year: "numeric"});
+  return `<br>📅 ${T("l_due")}: ₹${emiOf(l.amount)} · ${d}`;
+}
 function renderLoans(){
   const me = profile && profile.phone, mine = loadL().filter(l => l.payer === me).sort((a, b) => b.created_at - a.created_at);
   $("loanOut").innerHTML = mine.map(l => {
-    const st = l.status === "approved" ? `${T("l_ok")} <code>${esc((l.tx_hash || "").slice(0, 12))}…</code>`
+    const st = l.status === "approved" ? `${T("l_ok")} <code>${esc((l.tx_hash || "").slice(0, 12))}…</code>${nextDue(l)}`
       : l.status === "failed" ? `❌ ${esc(l.error)} <button class="x" onclick="removeLoan('${l.cid}')">${T("q_remove")}</button>`
       : l.status === "submitted" ? `${T("l_wait")} ${esc(l.id)}` : T("l_queued");
     return `<div class="q${l.status === "approved" ? " done" : l.status === "failed" ? " bad" : ""}"><div><b>₹${l.amount}</b> · ${T("l_emi")} ₹${emiOf(l.amount)} × 6<small>${st}</small></div></div>`;
@@ -324,7 +329,7 @@ async function syncLoans(){
     }catch(e){ if(e.message === "auth"){ clearSession(); needLogin(); return; } break; }
   }
   try{ const r = await fetch("/api/loans/mine", {headers: {Authorization: "Bearer " + token}});
-    if(r.ok) for(const s of await r.json()){ const x = l.find(y => y.id === s.id); if(x && s.status === "approved" && x.status !== "approved"){ x.status = "approved"; x.tx_hash = s.tx_hash; changed = true; } }
+    if(r.ok) for(const s of await r.json()){ const x = l.find(y => y.id === s.id); if(x && s.status === "approved" && x.status !== "approved"){ x.status = "approved"; x.tx_hash = s.tx_hash; x.approved_at = s.approved_at; changed = true; } }
   }catch(e){}
   if(changed){ saveL(l); renderLoans(); }
 }
